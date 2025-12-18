@@ -1,3 +1,4 @@
+// src/services/ibge.ts
 import type { City } from "../types/city";
 
 const URL =
@@ -12,28 +13,31 @@ export async function fetchCities(): Promise<City[]> {
 
   const data = await response.json();
 
-  return data
-    .map((city: any): City | null => {
-      try {
-        const uf =
-          city.microrregiao?.mesorregiao?.UF?.sigla ??
-          city["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla;
+  const cities: City[] = [];
 
-        const region =
-          city.microrregiao?.mesorregiao?.UF?.regiao?.nome ??
-          city["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.regiao?.nome;
+  for (const city of data) {
+    const uf =
+      city.microrregiao?.mesorregiao?.UF?.sigla ??
+      city["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla;
 
-        if (!uf || !region) return null;
+    const region =
+      city.microrregiao?.mesorregiao?.UF?.regiao?.nome ??
+      city["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.regiao?.nome;
 
-        return {
-          id: String(city.id),
-          name: city.nome,
-          uf,
-          region,
-        };
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean) as City[];
+    const microrregiao =
+      city.microrregiao?.nome ??
+      city["regiao-imediata"]?.nome;
+
+    if (!uf || !region || !microrregiao) continue;
+
+    cities.push({
+      id: String(city.id),
+      name: city.nome,
+      uf,
+      region,
+      microrregiao,
+    });
+  }
+
+  return cities;
 }

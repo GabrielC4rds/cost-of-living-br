@@ -1,74 +1,50 @@
-import { COST_INDEX } from "../data/costIndex";
 import type { City } from "../types/city";
+import type { CostBreakdown } from "../types/cost";
 
-//API simulated
-const BASE_INDEX = 100;
-
-const REGION_INDEX: Record<string, number> = {
-  Norte: 90,
-  Nordeste: 85,
-  "Centro-Oeste": 95,
-  Sudeste: 115,
-  Sul: 105,
+const REGION_MULTIPLIER: Record<string, number> = {
+  Norte: 0.85,
+  Nordeste: 0.8,
+  Centro_Oeste: 0.95,
+  Sudeste: 1.15,
+  Sul: 1.05,
 };
 
-const STATE_ADJUSTMENT: Record<string, number> = {
-  SP: 10,
-  RJ: 8,
-  DF: 12,
-  SC: 5,
-  PR: 4,
-  RS: 4,
-  MG: 3,
-  BA: -2,
-  PE: -3,
-  CE: -4,
-  PA: -3,
-  AM: -2,
-};
-
-const CAPITALS = [
-  "São Paulo",
-  "Rio de Janeiro",
-  "Belo Horizonte",
-  "Brasília",
-  "Salvador",
-  "Fortaleza",
-  "Recife",
-  "Curitiba",
-  "Porto Alegre",
-  "Manaus",
-  "Belém",
-];
-
-//Functions
-/**
- * Ajuste capital vs interior
- */
-function capitalAdjustment(cityName: string): number {
-  return CAPITALS.includes(cityName) ? 12 : -5;
+function normalizeRegion(region: string) {
+  return region.replace("-", "_");
 }
 
-/**
- * Índice estimado de custo de vida
- */
-export function getCostIndex(city: City): number {
-  const regionBase = REGION_INDEX[city.region] ?? BASE_INDEX;
-  const stateAdjust = STATE_ADJUSTMENT[city.uf] ?? 0;
-  const capitalAdjust = capitalAdjustment(city.name);
+export function getCostBreakdown(city: City): CostBreakdown {
+  const multiplier =
+    REGION_MULTIPLIER[normalizeRegion(city.region)] ?? 1;
 
-  const index =
-    BASE_INDEX +
-    (regionBase - BASE_INDEX) +
-    stateAdjust +
-    capitalAdjust;
+  // valores base (Brasil médio)
+  const base = {
+    housing: 1200,
+    food: 600,
+    transport: 300,
+    leisure: 400,
+    education: 350,
+  };
 
-  return Math.round(index);
+  const housing = base.housing * multiplier;
+  const food = base.food * multiplier;
+  const transport = base.transport * multiplier;
+  const leisure = base.leisure * multiplier;
+  const education = base.education * multiplier;
+
+  const total =
+    housing + food + transport + leisure + education;
+
+  return {
+    housing,
+    food,
+    transport,
+    leisure,
+    education,
+    total,
+  };
 }
 
-/**
- * Comparação percentual entre duas cidades
- */
-export function compareCost(a: number, b: number): number {
-  return ((a - b) / b) * 100;
+export function compareTotal(a: CostBreakdown, b: CostBreakdown) {
+  return ((a.total - b.total) / b.total) * 100;
 }
